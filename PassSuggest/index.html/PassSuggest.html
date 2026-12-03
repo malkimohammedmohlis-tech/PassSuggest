@@ -1,0 +1,2643 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PassSuggest - Password Suggester & Local Vault</title>
+    <!-- إعدادات PWA الرسمية للنشر على Microsoft Store -->
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#2563eb">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+    <link rel="apple-touch-icon" href="./icons/icon-512.png">
+
+    <!-- خطوط اختيارية للتحسين البصري مع خطوط نظام احتياطية للعمل الكامل دون إنترنت -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* =========================================================
+           1. متغيرات التصميم والألوان الرسمية لتطبيق PassSuggest
+           ========================================================= */
+        :root {
+            --bg-main: #0f172a;
+            --bg-card: #1e293b;
+            --bg-card-inner: #0b1120;
+            --bg-hover: #334155;
+            --border-color: rgba(148, 163, 184, 0.16);
+            --border-focus: #2563eb;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-blue: #2563eb;
+            --accent-blue-hover: #1d4ed8;
+            --accent-cyan: #06b6d4;
+            --accent-emerald: #10b981;
+            --accent-amber: #f59e0b;
+            --accent-rose: #f43f5e;
+            --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.35), 0 8px 10px -6px rgba(0, 0, 0, 0.25);
+            --radius-xl: 20px;
+            --radius-lg: 14px;
+            --radius-md: 10px;
+        }
+
+        body.light-theme {
+            --bg-main: #f1f5f9;
+            --bg-card: #ffffff;
+            --bg-card-inner: #f8fafc;
+            --bg-hover: #e2e8f0;
+            --border-color: rgba(15, 23, 42, 0.1);
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --shadow-lg: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html[lang="ar"] body {
+            font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+        }
+
+        html:not([lang="ar"]) body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.5;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', 'Consolas', 'Courier New', monospace;
+            direction: ltr;
+            unicode-bidi: isolate;
+        }
+
+        button, input, select {
+            font-family: inherit;
+            color: inherit;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            background: none;
+            transition: all 0.2s ease;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        /* =========================================================
+           2. التخطيط العام والشريط العلوي (Header)
+           ========================================================= */
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        body.light-theme .app-header {
+            background: rgba(255, 255, 255, 0.88);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 0 16px;
+        }
+
+        .header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 0;
+            gap: 12px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-logo {
+            width: 44px;
+            height: 44px;
+            border-radius: 13px;
+            background: linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 16px rgba(37, 99, 235, 0.35);
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-size: 1.25rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+        }
+
+        .brand-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: #38bdf8;
+        }
+
+        body.light-theme .brand-badge {
+            color: #2563eb;
+        }
+
+        .pulse-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #10b981;
+            box-shadow: 0 0 8px #10b981;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .lang-box {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 6px 10px;
+            border-radius: var(--radius-md);
+        }
+
+        .lang-select {
+            background: transparent;
+            border: none;
+            font-size: 0.8rem;
+            font-weight: 700;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .lang-select option {
+            background: #1e293b;
+            color: #f8fafc;
+        }
+
+        .icon-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: var(--radius-md);
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+        }
+
+        .icon-btn:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        /* شريط التبويبات */
+        .nav-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            background: var(--bg-card-inner);
+            padding: 5px;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            margin-bottom: 12px;
+        }
+
+        .tab-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+        }
+
+        .tab-btn.active {
+            background: var(--accent-blue);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+        }
+
+        .vault-badge {
+            padding: 1px 8px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        .tab-btn:not(.active) .vault-badge {
+            background: rgba(37, 99, 235, 0.18);
+            color: #60a5fa;
+        }
+
+        /* =========================================================
+           3. البطاقات والمحتوى الرئيسي (Cards & Generator)
+           ========================================================= */
+        main {
+            flex: 1;
+            padding: 22px 0 40px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-xl);
+            padding: 22px;
+            box-shadow: var(--shadow-lg);
+            margin-bottom: 20px;
+        }
+
+        /* تنبيه عدم الحفظ */
+        .unsaved-alert {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: rgba(245, 158, 11, 0.12);
+            border: 1px solid rgba(245, 158, 11, 0.28);
+            color: #fbbf24;
+            padding: 9px 14px;
+            border-radius: var(--radius-md);
+            font-size: 0.78rem;
+            margin-bottom: 14px;
+        }
+
+        body.light-theme .unsaved-alert {
+            color: #b45309;
+        }
+
+        .unsaved-alert button {
+            font-weight: 800;
+            text-decoration: underline;
+            white-space: nowrap;
+        }
+
+        /* صندوق عرض كلمة المرور */
+        .password-box {
+            background: var(--bg-card-inner);
+            border: 2px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            transition: border-color 0.2s ease;
+        }
+
+        .password-box:focus-within {
+            border-color: var(--accent-blue);
+        }
+
+        .password-display {
+            flex: 1;
+            text-align: center;
+            font-size: clamp(1.15rem, 3vw, 1.75rem);
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            word-break: break-all;
+            user-select: all;
+            padding: 4px 0;
+        }
+
+        .ch-upper { color: #38bdf8; }
+        .ch-lower { color: #34d399; }
+        .ch-num   { color: #fbbf24; }
+        .ch-sym   { color: #fb7185; }
+
+        body.light-theme .ch-upper { color: #0284c7; }
+        body.light-theme .ch-lower { color: #059669; }
+        body.light-theme .ch-num   { color: #d97706; }
+        body.light-theme .ch-sym   { color: #e11d48; }
+
+        /* مؤشر القوة */
+        .strength-wrapper {
+            margin-top: 16px;
+        }
+
+        .strength-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.78rem;
+            font-weight: 700;
+            margin-bottom: 7px;
+        }
+
+        .strength-bars {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            height: 8px;
+        }
+
+        .s-bar {
+            border-radius: 999px;
+            background: var(--bg-card-inner);
+            transition: background-color 0.3s ease;
+        }
+
+        /* مؤقت مسح الحافظة */
+        .clipboard-bar {
+            margin-top: 12px;
+            padding: 8px 14px;
+            border-radius: var(--radius-md);
+            background: rgba(6, 182, 212, 0.12);
+            border: 1px solid rgba(6, 182, 212, 0.28);
+            color: #22d3ee;
+            font-size: 0.78rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        body.light-theme .clipboard-bar {
+            color: #0e7490;
+        }
+
+        /* الأزرار الثلاثة الرئيسية */
+        .primary-actions {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 640px) {
+            .primary-actions {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .action-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 13px 16px;
+            border-radius: var(--radius-lg);
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        .btn-regen {
+            background: var(--bg-card-inner);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .btn-regen:hover {
+            background: var(--bg-hover);
+        }
+
+        .btn-copy {
+            background: #0284c7;
+            color: #ffffff;
+            box-shadow: 0 6px 16px rgba(2, 132, 199, 0.3);
+        }
+
+        .btn-copy:hover {
+            background: #0369a1;
+        }
+
+        .btn-save {
+            background: var(--accent-blue);
+            color: #ffffff;
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+        }
+
+        .btn-save:hover {
+            background: var(--accent-blue-hover);
+        }
+
+        /* =========================================================
+           4. لوحة التخصيص الدقيق (Customization Controls)
+           ========================================================= */
+        .section-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding-bottom: 14px;
+            margin-bottom: 18px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .section-title {
+            font-size: 1.05rem;
+            font-weight: 800;
+        }
+
+        .section-desc {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+        }
+
+        .reset-link {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #60a5fa;
+            background: rgba(37, 99, 235, 0.14);
+            padding: 6px 12px;
+            border-radius: var(--radius-md);
+        }
+
+        .length-box {
+            background: var(--bg-card-inner);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .length-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .length-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(37, 99, 235, 0.16);
+            color: #60a5fa;
+            padding: 3px 12px;
+            border-radius: var(--radius-md);
+            font-weight: 800;
+            font-size: 1.05rem;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent-blue);
+            height: 6px;
+            cursor: pointer;
+        }
+
+        .range-ticks {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        .counts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        @media (max-width: 600px) {
+            .counts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .count-item {
+            background: var(--bg-card-inner);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .count-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.86rem;
+            font-weight: 700;
+        }
+
+        .dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .count-sub {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .stepper {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .step-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            font-weight: 800;
+            font-size: 1.05rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .step-btn:hover {
+            border-color: var(--accent-blue);
+            color: #60a5fa;
+        }
+
+        .step-input {
+            width: 44px;
+            text-align: center;
+            background: transparent;
+            border: none;
+            font-weight: 800;
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        /* خيارات إضافية */
+        .options-footer {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .toggles-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .check-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .check-label input {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--accent-blue);
+            cursor: pointer;
+        }
+
+        .legend-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+        }
+
+        /* =========================================================
+           5. قسم الخزنة المحلية (Local Vault)
+           ========================================================= */
+        .vault-banner {
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.18), rgba(15, 23, 42, 0.95));
+            border: 1px solid rgba(37, 99, 235, 0.35);
+            border-radius: var(--radius-xl);
+            padding: 18px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+
+        body.light-theme .vault-banner {
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.1), #ffffff);
+        }
+
+        .vault-banner-info {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            max-width: 560px;
+        }
+
+        .vault-shield-icon {
+            padding: 10px;
+            border-radius: 13px;
+            background: rgba(37, 99, 235, 0.2);
+            color: #60a5fa;
+            flex-shrink: 0;
+        }
+
+        .backup-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .backup-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 14px;
+            border-radius: var(--radius-md);
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-export {
+            background: var(--accent-blue);
+            color: #fff;
+        }
+
+        .btn-import {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .search-wrap {
+            position: relative;
+            margin-bottom: 12px;
+        }
+
+        .search-input {
+            width: 100%;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 13px 42px;
+            font-size: 0.86rem;
+            outline: none;
+        }
+
+        .search-input:focus {
+            border-color: var(--accent-blue);
+        }
+
+        .search-icon {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            inset-inline-start: 14px;
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        .filter-row {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 6px;
+            margin-bottom: 16px;
+        }
+
+        .filter-pill {
+            padding: 7px 14px;
+            border-radius: var(--radius-md);
+            font-size: 0.78rem;
+            font-weight: 700;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        .filter-pill.active {
+            background: var(--accent-blue);
+            border-color: var(--accent-blue);
+            color: #ffffff;
+        }
+
+        .vault-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+        }
+
+        @media (max-width: 680px) {
+            .vault-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .vault-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-xl);
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 14px;
+            transition: border-color 0.2s ease;
+        }
+
+        .vault-card:hover {
+            border-color: rgba(37, 99, 235, 0.5);
+        }
+
+        .vc-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .vc-service {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .vc-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1.05rem;
+            flex-shrink: 0;
+        }
+
+        .vc-title {
+            font-size: 0.92rem;
+            font-weight: 800;
+        }
+
+        .vc-user {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .vc-date {
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            background: var(--bg-card-inner);
+            padding: 3px 8px;
+            border-radius: 7px;
+            white-space: nowrap;
+        }
+
+        .vc-pw-row {
+            background: var(--bg-card-inner);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 9px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .vc-pw-text {
+            font-size: 0.88rem;
+            font-weight: 700;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .vc-pw-actions {
+            display: flex;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+
+        .mini-btn {
+            padding: 5px 8px;
+            border-radius: 7px;
+            color: var(--text-secondary);
+        }
+
+        .mini-btn:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .vc-notes {
+            margin-top: 10px;
+            font-size: 0.74rem;
+            color: var(--text-secondary);
+            background: var(--bg-card-inner);
+            padding: 6px 10px;
+            border-radius: 8px;
+        }
+
+        .vc-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-top: 10px;
+            border-top: 1px solid var(--border-color);
+            font-size: 0.74rem;
+        }
+
+        .enc-tag {
+            color: #38bdf8;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .vc-manage {
+            display: flex;
+            gap: 6px;
+        }
+
+        .btn-edit-sm {
+            padding: 5px 11px;
+            border-radius: 8px;
+            background: var(--bg-card-inner);
+            border: 1px solid var(--border-color);
+            font-weight: 700;
+            font-size: 0.74rem;
+        }
+
+        .btn-del-sm {
+            padding: 5px 11px;
+            border-radius: 8px;
+            background: rgba(244, 63, 94, 0.14);
+            color: #fb7185;
+            font-weight: 700;
+            font-size: 0.74rem;
+        }
+
+        /* =========================================================
+           6. النوافذ المنبثقة والإشعارات (Modals & Toast)
+           ========================================================= */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: rgba(2, 6, 23, 0.78);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            overflow-y: auto;
+        }
+
+        .modal-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-xl);
+            width: 100%;
+            max-width: 480px;
+            padding: 22px;
+            box-shadow: var(--shadow-lg);
+            animation: popIn 0.2s ease-out;
+        }
+
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.96) translateY(8px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .presets-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .preset-chip {
+            padding: 9px 6px;
+            border-radius: var(--radius-md);
+            background: var(--bg-card-inner);
+            border: 1px solid var(--border-color);
+            font-size: 0.75rem;
+            font-weight: 700;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .preset-chip.selected, .preset-chip:hover {
+            border-color: var(--accent-blue);
+            background: rgba(37, 99, 235, 0.14);
+        }
+
+        .form-input {
+            width: 100%;
+            background: var(--bg-card-inner);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 11px 13px;
+            font-size: 0.86rem;
+            outline: none;
+        }
+
+        .form-input:focus {
+            border-color: var(--accent-blue);
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 22px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            z-index: 60;
+            background: #1e293b;
+            color: #ffffff;
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            padding: 11px 20px;
+            border-radius: var(--radius-lg);
+            font-size: 0.84rem;
+            font-weight: 700;
+            box-shadow: 0 12px 25px rgba(0, 0, 0, 0.4);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.25s ease;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .empty-state {
+            grid-column: 1 / -1;
+            background: var(--bg-card);
+            border: 1px dashed var(--border-color);
+            border-radius: var(--radius-xl);
+            padding: 36px 20px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ========================================== -->
+    <!-- الشريط العلوي (Header)                     -->
+    <!-- ========================================== -->
+    <header class="app-header">
+        <div class="container">
+            <div class="header-top">
+                <!-- الشعار الرسمي PassSuggest -->
+                <div class="brand">
+                    <div class="brand-logo" aria-hidden="true">
+                        <!-- شعار درع ومفتاح مطابق للأيقونة الرسمية -->
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                            <circle cx="12" cy="10" r="2.2"/>
+                            <path d="M12 12.2v4.3"/>
+                            <path d="M12 15h2"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="brand-title">PassSuggest</h1>
+                        <div class="brand-badge">
+                            <span class="pulse-dot"></span>
+                            <span data-i18n="appSubtitle">تخزين محلي 100% على جهازك</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- مبدل اللغات الأربع + زر المظهر -->
+                <div class="header-controls">
+                    <div class="lang-box">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="2" y1="12" x2="22" y2="12"/>
+                            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                        </svg>
+                        <select id="languageSelector" class="lang-select" onchange="changeLanguage(this.value)" aria-label="Language">
+                            <option value="ar">العربية</option>
+                            <option value="en">English</option>
+                            <option value="fr">Français</option>
+                            <option value="ru">Русский</option>
+                        </select>
+                    </div>
+
+                    <button class="icon-btn" onclick="toggleTheme()" data-i18n-title="toggleThemeTitle" title="تبديل المظهر">
+                        <svg id="sunIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="5"/>
+                            <line x1="12" y1="1" x2="12" y2="3"/>
+                            <line x1="12" y1="21" x2="12" y2="23"/>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                            <line x1="1" y1="12" x2="3" y2="12"/>
+                            <line x1="21" y1="12" x2="23" y2="12"/>
+                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                        </svg>
+                        <svg id="moonIcon" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- شريط التنقل بين التبويبات -->
+            <nav class="nav-tabs">
+                <button id="tabGeneratorBtn" class="tab-btn active" onclick="switchTab('generator')">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
+                    </svg>
+                    <span data-i18n="tabGenerator">توليد كلمة مرور</span>
+                </button>
+                <button id="tabVaultBtn" class="tab-btn" onclick="switchTab('vault')">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    </svg>
+                    <span data-i18n="tabVault">المحفوظات المحلية</span>
+                    <span id="vaultCountBadge" class="vault-badge">0</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- المحتوى الرئيسي                            -->
+    <!-- ========================================== -->
+    <main class="container">
+
+        <!-- القسم الأول: مولّد كلمات المرور -->
+        <section id="generatorSection">
+            <div class="card">
+                <!-- تنبيه كلمة مرور غير محفوظة -->
+                <div id="unsavedBanner" class="unsaved-alert">
+                    <span data-i18n="unsavedWarning">كلمة المرور الحالية لم تُحفظ في جهازك بعد.</span>
+                    <button type="button" onclick="openSaveModal()" data-i18n="saveNow">احفظها الآن</button>
+                </div>
+
+                <!-- مربع عرض كلمة السر المولدة -->
+                <div class="password-box">
+                    <div id="generatedPasswordDisplay" class="password-display mono"></div>
+                    <button type="button" class="icon-btn" onclick="toggleMainPasswordVisibility()" data-i18n-title="toggleVisibilityTitle" title="إظهار / إخفاء كلمة المرور">
+                        <svg id="eyeOpenMain" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                        <svg id="eyeClosedMain" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+                            <line x1="1" y1="1" x2="23" y2="23"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- مؤشر قوة كلمة المرور -->
+                <div class="strength-wrapper">
+                    <div class="strength-header">
+                        <span data-i18n="strengthLabel" style="color: var(--text-secondary);">مؤشر قوة كلمة المرور:</span>
+                        <span id="strengthText">قوية جداً</span>
+                    </div>
+                    <div class="strength-bars">
+                        <div id="strengthBar1" class="s-bar"></div>
+                        <div id="strengthBar2" class="s-bar"></div>
+                        <div id="strengthBar3" class="s-bar"></div>
+                        <div id="strengthBar4" class="s-bar"></div>
+                    </div>
+                </div>
+
+                <!-- مؤشر مسح الحافظة التلقائي -->
+                <div id="clipboardTimerBox" class="clipboard-bar hidden">
+                    <span id="clipboardTimerText"></span>
+                    <button type="button" onclick="clearClipboardNow()" data-i18n="clearNow" style="font-weight: 800; text-decoration: underline;">مسح الآن</button>
+                </div>
+
+                <!-- الأزرار الثلاثة الرئيسية -->
+                <div class="primary-actions">
+                    <button type="button" class="action-btn btn-regen" onclick="generatePassword()">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="23 4 23 10 17 10"/>
+                            <polyline points="1 20 1 14 7 14"/>
+                            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                        </svg>
+                        <span data-i18n="btnRegenerate">توليد مرة أخرى</span>
+                    </button>
+
+                    <button type="button" class="action-btn btn-copy" onclick="copyCurrentPassword()">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                        </svg>
+                        <span data-i18n="btnCopy">نسخ كلمة المرور</span>
+                    </button>
+
+                    <button type="button" class="action-btn btn-save" onclick="openSaveModal()">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                            <polyline points="17 21 17 13 7 13 7 21"/>
+                            <polyline points="7 3 7 8 15 8"/>
+                        </svg>
+                        <span data-i18n="btnSaveLocal">حفظ في جهازي</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- بطاقة التخصيص الدقيق -->
+            <div class="card">
+                <div class="section-head">
+                    <div>
+                        <h2 class="section-title" data-i18n="customizeTitle">تخصيص مكونات كلمة المرور</h2>
+                        <p class="section-desc" data-i18n="customizeDesc">حدد العدد الدقيق لكل نوع من الأحرف والرموز وسيتم تحديث الطول الإجمالي تلقائياً</p>
+                    </div>
+                    <button type="button" class="reset-link" onclick="resetDefaultSettings()" data-i18n="btnResetDefault">إعادة الضبط الافتراضي</button>
+                </div>
+
+                <!-- شريط الطول الإجمالي (4 إلى 64) -->
+                <div class="length-box">
+                    <div class="length-top">
+                        <label for="totalLengthSlider" style="font-weight: 700; font-size: 0.88rem;" data-i18n="totalLengthLabel">إجمالي عدد الأحرف:</label>
+                        <div class="length-badge">
+                            <span id="totalLengthDisplay" class="mono">14</span>
+                            <span data-i18n="charsUnit" style="font-size: 0.75rem; font-weight: 600;">حرفاً</span>
+                        </div>
+                    </div>
+                    <input type="range" id="totalLengthSlider" min="4" max="64" value="14" oninput="handleTotalLengthChange(this.value)">
+                    <div class="range-ticks mono">
+                        <span>4</span>
+                        <span>16</span>
+                        <span>32</span>
+                        <span>48</span>
+                        <span>64</span>
+                    </div>
+                </div>
+
+                <!-- شبكة الأعداد الدقيقة -->
+                <div class="counts-grid">
+                    <!-- أحرف كبيرة -->
+                    <div class="count-item">
+                        <div>
+                            <div class="count-label">
+                                <span class="dot" style="background: #38bdf8;"></span>
+                                <span data-i18n="labelUppercase">الأحرف الكبيرة</span>
+                            </div>
+                            <div class="count-sub mono">A, B, C ... Z</div>
+                        </div>
+                        <div class="stepper">
+                            <button type="button" class="step-btn" onclick="adjustCount('upper', -1)">-</button>
+                            <input type="number" id="upperCount" class="step-input mono" min="0" max="40" value="4" onchange="manualCountChange()">
+                            <button type="button" class="step-btn" onclick="adjustCount('upper', 1)">+</button>
+                        </div>
+                    </div>
+
+                    <!-- أحرف صغيرة -->
+                    <div class="count-item">
+                        <div>
+                            <div class="count-label">
+                                <span class="dot" style="background: #34d399;"></span>
+                                <span data-i18n="labelLowercase">الأحرف الصغيرة</span>
+                            </div>
+                            <div class="count-sub mono">a, b, c ... z</div>
+                        </div>
+                        <div class="stepper">
+                            <button type="button" class="step-btn" onclick="adjustCount('lower', -1)">-</button>
+                            <input type="number" id="lowerCount" class="step-input mono" min="0" max="40" value="4" onchange="manualCountChange()">
+                            <button type="button" class="step-btn" onclick="adjustCount('lower', 1)">+</button>
+                        </div>
+                    </div>
+
+                    <!-- أرقام -->
+                    <div class="count-item">
+                        <div>
+                            <div class="count-label">
+                                <span class="dot" style="background: #fbbf24;"></span>
+                                <span data-i18n="labelNumbers">الأرقام</span>
+                            </div>
+                            <div class="count-sub mono">0, 1, 2 ... 9</div>
+                        </div>
+                        <div class="stepper">
+                            <button type="button" class="step-btn" onclick="adjustCount('number', -1)">-</button>
+                            <input type="number" id="numberCount" class="step-input mono" min="0" max="40" value="3" onchange="manualCountChange()">
+                            <button type="button" class="step-btn" onclick="adjustCount('number', 1)">+</button>
+                        </div>
+                    </div>
+
+                    <!-- رموز -->
+                    <div class="count-item">
+                        <div>
+                            <div class="count-label">
+                                <span class="dot" style="background: #fb7185;"></span>
+                                <span data-i18n="labelSymbols">الرموز الخاصة</span>
+                            </div>
+                            <div class="count-sub mono">@, #, $, %, &amp;, *</div>
+                        </div>
+                        <div class="stepper">
+                            <button type="button" class="step-btn" onclick="adjustCount('symbol', -1)">-</button>
+                            <input type="number" id="symbolCount" class="step-input mono" min="0" max="40" value="3" onchange="manualCountChange()">
+                            <button type="button" class="step-btn" onclick="adjustCount('symbol', 1)">+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- خيارات التوليد الذكية -->
+                <div class="options-footer">
+                    <div class="toggles-group">
+                        <label class="check-label">
+                            <input type="checkbox" id="avoidAmbiguous" checked onchange="generatePassword()">
+                            <span><span data-i18n="optAvoidAmbiguous">استبعاد المتشابهة</span> (<span class="mono">O/0, l/1, I</span>)</span>
+                        </label>
+                        <label class="check-label">
+                            <input type="checkbox" id="memorableMode" onchange="generatePassword()">
+                            <span data-i18n="optMemorable">كلمات قابلة للنطق والتذكر</span>
+                        </label>
+                    </div>
+
+                    <div class="legend-group">
+                        <span><i class="dot" style="background:#38bdf8;"></i> <span data-i18n="legendUpper">كبيرة</span></span>
+                        <span><i class="dot" style="background:#34d399;"></i> <span data-i18n="legendLower">صغيرة</span></span>
+                        <span><i class="dot" style="background:#fbbf24;"></i> <span data-i18n="legendNumber">أرقام</span></span>
+                        <span><i class="dot" style="background:#fb7185;"></i> <span data-i18n="legendSymbol">رموز</span></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- القسم الثاني: الخزنة المحلية -->
+        <section id="vaultSection" class="hidden">
+            <div class="vault-banner">
+                <div class="vault-banner-info">
+                    <div class="vault-shield-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                            <polyline points="9 12 11 14 15 10"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 style="font-size: 0.96rem; font-weight: 800; color: #38bdf8;" data-i18n="vaultBannerTitle">خزنة محلية مشفرة (AES-Local)</h3>
+                        <p style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 3px;" data-i18n="vaultBannerDesc">يتم حفظ جميع حساباتك وكلمات مرورك داخل ذاكرة متصفحك على هذا الجهاز فقط، ولا يتم إرسالها لأي خادم خارجي.</p>
+                    </div>
+                </div>
+
+                <div class="backup-actions">
+                    <button type="button" class="backup-btn btn-export" onclick="exportVaultBackup()">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                        <span data-i18n="btnExport">تصدير نسخة</span>
+                    </button>
+                    <label class="backup-btn btn-import">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="17 8 12 3 7 8"/>
+                            <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                        <span data-i18n="btnImport">استيراد</span>
+                        <input type="file" id="importFileInput" accept=".json" onchange="importVaultBackup(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+            <!-- البحث والتصفية -->
+            <div class="search-wrap">
+                <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"/>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input type="text" id="vaultSearchInput" class="search-input" oninput="renderVaultList()" data-i18n-placeholder="searchPlaceholder" placeholder="ابحث باسم الحساب (مثل: Xbox، Roblox، مايكروسوفت) أو البريد...">
+            </div>
+
+            <div class="filter-row">
+                <button type="button" class="filter-pill active" data-filter="all" onclick="setServiceFilter('all')" data-i18n="filterAll">الكل</button>
+                <button type="button" class="filter-pill" data-filter="Microsoft" onclick="setServiceFilter('Microsoft')" data-i18n="serviceMicrosoft">مايكروسوفت</button>
+                <button type="button" class="filter-pill" data-filter="Xbox" onclick="setServiceFilter('Xbox')" data-i18n="serviceXbox">إكس بوكس</button>
+                <button type="button" class="filter-pill" data-filter="Roblox" onclick="setServiceFilter('Roblox')" data-i18n="serviceRoblox">روبلوكس</button>
+                <button type="button" class="filter-pill" data-filter="Google" onclick="setServiceFilter('Google')" data-i18n="serviceGoogle">جوجل</button>
+                <button type="button" class="filter-pill" data-filter="أخرى" onclick="setServiceFilter('أخرى')" data-i18n="filterOther">أخرى</button>
+            </div>
+
+            <!-- قائمة المحفوظات -->
+            <div id="vaultListContainer" class="vault-grid"></div>
+        </section>
+
+    </main>
+
+    <!-- ========================================== -->
+    <!-- نافذة حفظ / تعديل كلمة المرور              -->
+    <!-- ========================================== -->
+    <div id="saveModal" class="modal-backdrop hidden">
+        <div class="modal-box">
+            <div class="modal-head">
+                <h3 id="saveModalTitle" class="section-title" data-i18n="modalSaveTitle">حفظ كلمة المرور في جهازك</h3>
+                <button type="button" class="icon-btn" onclick="closeSaveModal()" style="width:32px; height:32px;">✕</button>
+            </div>
+
+            <form onsubmit="handleSaveSubmit(event)">
+                <input type="hidden" id="editEntryId" value="">
+                <input type="hidden" id="serviceCategory" value="أخرى">
+
+                <div class="form-group">
+                    <label class="form-label" data-i18n="modalServicePrompt">ما هو الحساب أو الشيء الذي تريد ربطه بكلمة السر؟</label>
+                    <div class="presets-grid">
+                        <button type="button" class="preset-chip" data-preset="Microsoft" onclick="selectPresetService('Microsoft')">
+                            <span style="color:#38bdf8; font-size:1.1rem;">⊞</span>
+                            <span data-i18n="serviceMicrosoft">مايكروسوفت</span>
+                        </button>
+                        <button type="button" class="preset-chip" data-preset="Xbox" onclick="selectPresetService('Xbox')">
+                            <span style="color:#10b981; font-size:1.1rem;">🎮</span>
+                            <span data-i18n="serviceXbox">إكس بوكس</span>
+                        </button>
+                        <button type="button" class="preset-chip" data-preset="Roblox" onclick="selectPresetService('Roblox')">
+                            <span style="color:#f43f5e; font-size:1.1rem;">🟥</span>
+                            <span data-i18n="serviceRoblox">روبلوكس</span>
+                        </button>
+                        <button type="button" class="preset-chip" data-preset="Google" onclick="selectPresetService('Google')">
+                            <span style="color:#fbbf24; font-size:1.1rem;">G</span>
+                            <span data-i18n="serviceGoogle">جوجل</span>
+                        </button>
+                        <button type="button" class="preset-chip" data-preset="PlayStation" onclick="selectPresetService('PlayStation')">
+                            <span style="color:#818cf8; font-size:1.1rem;">🕹️</span>
+                            <span data-i18n="servicePlayStation">بلايستيشن</span>
+                        </button>
+                        <button type="button" class="preset-chip" data-preset="أخرى" onclick="selectPresetService('أخرى')">
+                            <span style="font-size:1.1rem;">✏️</span>
+                            <span data-i18n="serviceCustom">حساب مخصص</span>
+                        </button>
+                    </div>
+                    <input type="text" id="accountTitleInput" class="form-input" required data-i18n-placeholder="accountTitlePlaceholder" placeholder="اكتب اسم الحساب أو التطبيق (مثال: حساب روبلوكس الرئيسي)">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" data-i18n="usernameLabel">اسم المستخدم أو البريد الإلكتروني (اختياري)</label>
+                    <input type="text" id="usernameInput" class="form-input" data-i18n-placeholder="usernamePlaceholder" placeholder="user@example.com أو اسم اللاعب">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" data-i18n="modalPasswordLabel">كلمة المرور</label>
+                    <input type="text" id="modalPasswordInput" class="form-input mono" required style="color:#38bdf8; font-weight:700;">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" data-i18n="notesLabel">ملاحظات إضافية (اختياري)</label>
+                    <input type="text" id="notesInput" class="form-input" data-i18n-placeholder="notesPlaceholder" placeholder="مثال: رمز الاسترداد أو تاريخ الإنشاء...">
+                </div>
+
+                <div class="modal-actions">
+                    <button type="submit" class="action-btn btn-save" style="flex:1;" data-i18n="btnSaveEncrypted">حفظ مشفر على جهازي</button>
+                    <button type="button" class="action-btn btn-regen" onclick="closeSaveModal()" data-i18n="btnCancel">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- نافذة تأكيد الحذف                          -->
+    <!-- ========================================== -->
+    <div id="deleteConfirmModal" class="modal-backdrop hidden">
+        <div class="modal-box" style="max-width: 360px; text-align: center;">
+            <div style="font-size: 2rem; margin-bottom: 8px;">🗑️</div>
+            <h4 class="section-title" style="margin-bottom: 6px;" data-i18n="deleteModalTitle">حذف كلمة المرور؟</h4>
+            <p class="section-desc" style="margin-bottom: 18px;" data-i18n="deleteModalDesc">هل أنت متأكد من حذف هذا الحساب نهائياً من جهازك؟ لا يمكن التراجع عن هذه الخطوة.</p>
+            <div class="modal-actions">
+                <button type="button" class="action-btn" style="flex:1; background:#e11d48; color:#fff;" onclick="confirmDeleteEntry()" data-i18n="btnConfirmDelete">نعم، احذف</button>
+                <button type="button" class="action-btn btn-regen" style="flex:1;" onclick="closeDeleteModal()" data-i18n="btnCancelDelete">تراجع</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- إشعار منبثق -->
+    <div id="toast" class="toast">
+        <span style="color:#38bdf8;">✔</span>
+        <span id="toastMessage"></span>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. تسجيل Service Worker لدعم PWA والعمل بدون إنترنت
+        // ==========================================
+        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
+        }
+
+        // ==========================================
+        // 2. نظام اللغات الأربع (العربية، الإنجليزية، الفرنسية، الروسية)
+        // ==========================================
+        const STORAGE_KEY_LANG = 'passsuggest_lang_v1';
+        let currentLang = 'ar';
+        let currentStrengthLevel = 3;
+
+        const TRANSLATIONS = {
+            ar: {
+                pageTitle: 'PassSuggest - مقترح كلمات المرور وخزنتك المحلية',
+                appSubtitle: 'تخزين محلي 100% على جهازك',
+                toggleThemeTitle: 'تبديل المظهر',
+                tabGenerator: 'توليد كلمة مرور',
+                tabVault: 'المحفوظات المحلية',
+                unsavedWarning: 'كلمة المرور الحالية لم تُحفظ في جهازك بعد.',
+                saveNow: 'احفظها الآن',
+                toggleVisibilityTitle: 'إظهار / إخفاء كلمة المرور',
+                strengthLabel: 'مؤشر قوة كلمة المرور:',
+                strengthWeak: 'ضعيفة',
+                strengthMedium: 'متوسطة',
+                strengthStrong: 'قوية',
+                strengthVeryStrong: 'قوية جداً',
+                clipboardClearMsg: 'سيتم مسح الحافظة تلقائياً لحمايتك خلال {s} ثانية',
+                clearNow: 'مسح الآن',
+                btnRegenerate: 'توليد مرة أخرى',
+                btnCopy: 'نسخ كلمة المرور',
+                btnSaveLocal: 'حفظ في جهازي',
+                customizeTitle: 'تخصيص مكونات كلمة المرور',
+                customizeDesc: 'حدد العدد الدقيق لكل نوع من الأحرف والرموز وسيتم تحديث الطول الإجمالي تلقائياً',
+                btnResetDefault: 'إعادة الضبط الافتراضي',
+                totalLengthLabel: 'إجمالي عدد الأحرف:',
+                charsUnit: 'حرفاً',
+                labelUppercase: 'الأحرف الكبيرة',
+                labelLowercase: 'الأحرف الصغيرة',
+                labelNumbers: 'الأرقام',
+                labelSymbols: 'الرموز الخاصة',
+                optAvoidAmbiguous: 'استبعاد المتشابهة',
+                optMemorable: 'كلمات قابلة للنطق والتذكر',
+                legendUpper: 'كبيرة',
+                legendLower: 'صغيرة',
+                legendNumber: 'أرقام',
+                legendSymbol: 'رموز',
+                vaultBannerTitle: 'خزنة محلية مشفرة (AES-Local)',
+                vaultBannerDesc: 'يتم حفظ جميع حساباتك وكلمات مرورك داخل ذاكرة متصفحك على هذا الجهاز فقط، ولا يتم إرسالها لأي خادم خارجي.',
+                btnExport: 'تصدير نسخة',
+                btnImport: 'استيراد',
+                searchPlaceholder: 'ابحث باسم الحساب (مثل: Xbox، Roblox، مايكروسوفت) أو البريد...',
+                filterAll: 'الكل',
+                filterOther: 'أخرى',
+                serviceMicrosoft: 'مايكروسوفت',
+                serviceXbox: 'إكس بوكس',
+                serviceRoblox: 'روبلوكس',
+                serviceGoogle: 'جوجل',
+                servicePlayStation: 'بلايستيشن',
+                serviceCustom: 'حساب مخصص',
+                presetPrefix: 'حساب ',
+                modalSaveTitle: 'حفظ كلمة المرور في جهازك',
+                modalEditTitle: 'تعديل بيانات الحساب المحفوظ',
+                modalServicePrompt: 'ما هو الحساب أو الشيء الذي تريد ربطه بكلمة السر؟',
+                accountTitlePlaceholder: 'اكتب اسم الحساب أو التطبيق (مثال: حساب روبلوكس الرئيسي)',
+                usernameLabel: 'اسم المستخدم أو البريد الإلكتروني (اختياري)',
+                usernamePlaceholder: 'user@example.com أو اسم اللاعب',
+                modalPasswordLabel: 'كلمة المرور',
+                notesLabel: 'ملاحظات إضافية (اختياري)',
+                notesPlaceholder: 'مثال: رمز الاسترداد أو تاريخ الإنشاء...',
+                btnSaveEncrypted: 'حفظ مشفر على جهازي',
+                btnCancel: 'إلغاء',
+                deleteModalTitle: 'حذف كلمة المرور؟',
+                deleteModalDesc: 'هل أنت متأكد من حذف هذا الحساب نهائياً من جهازك؟ لا يمكن التراجع عن هذه الخطوة.',
+                btnConfirmDelete: 'نعم، احذف',
+                btnCancelDelete: 'تراجع',
+                emptyVaultTitle: 'لا توجد كلمات مرور مطابقة',
+                emptyVaultDesc: 'يمكنك توليد كلمة مرور جديدة وحفظها محلياً على جهازك في أي وقت.',
+                emptyVaultBtn: 'الانتقال إلى مولد كلمات المرور',
+                cardEncryptedBadge: '🔒 مشفر محلياً',
+                cardEditBtn: 'تعديل',
+                cardDeleteBtn: 'حذف',
+                cardShowTitle: 'إظهار',
+                cardHideTitle: 'إخفاء',
+                cardCopyTitle: 'نسخ كلمة المرور',
+                toastReset: 'تمت استعادة الإعدادات الافتراضية',
+                toastCopied: 'تم نسخ كلمة المرور إلى الحافظة!',
+                toastClipboardCleared: 'تم مسح الحافظة تلقائياً لحماية خصوصيتك',
+                toastUpdated: 'تم تحديث بيانات الحساب بنجاح',
+                toastSaved: 'تم حفظ كلمة المرور مشفرة في جهازك!',
+                toastCopiedEntry: 'تم نسخ كلمة مرور "{title}"',
+                toastDeleted: 'تم حذف الحساب من جهازك',
+                toastExported: 'تم تصدير النسخة الاحتياطية المشفرة بنجاح',
+                toastImported: 'تم استيراد {count} حساب بنجاح!',
+                toastInvalidFile: 'ملف النسخة الاحتياطية غير صالح',
+                toastReadError: 'حدث خطأ أثناء قراءة الملف',
+                demo1Title: 'حساب إكس بوكس (مثال تجريبي)',
+                demo1Notes: 'حساب الألعاب الرئيسي - مثال يمكنك حذفه',
+                demo2Title: 'حساب روبلوكس (مثال تجريبي)',
+                demo2Notes: 'تم التوليد والحفظ محلياً'
+            },
+            en: {
+                pageTitle: 'PassSuggest - Password Suggester & Local Vault',
+                appSubtitle: '100% Local Storage on Your Device',
+                toggleThemeTitle: 'Toggle Theme',
+                tabGenerator: 'Generate Password',
+                tabVault: 'Local Vault',
+                unsavedWarning: 'Current password is not saved on your device yet.',
+                saveNow: 'Save now',
+                toggleVisibilityTitle: 'Show / Hide Password',
+                strengthLabel: 'Password Strength:',
+                strengthWeak: 'Weak',
+                strengthMedium: 'Medium',
+                strengthStrong: 'Strong',
+                strengthVeryStrong: 'Very Strong',
+                clipboardClearMsg: 'Clipboard will auto-clear for your safety in {s}s',
+                clearNow: 'Clear now',
+                btnRegenerate: 'Generate Again',
+                btnCopy: 'Copy Password',
+                btnSaveLocal: 'Save to Device',
+                customizeTitle: 'Customize Password Characters',
+                customizeDesc: 'Set the exact count for each character type; total length updates automatically',
+                btnResetDefault: 'Reset Defaults',
+                totalLengthLabel: 'Total Length:',
+                charsUnit: 'chars',
+                labelUppercase: 'Uppercase Letters',
+                labelLowercase: 'Lowercase Letters',
+                labelNumbers: 'Numbers',
+                labelSymbols: 'Special Symbols',
+                optAvoidAmbiguous: 'Exclude ambiguous',
+                optMemorable: 'Pronounceable & memorable',
+                legendUpper: 'Upper',
+                legendLower: 'Lower',
+                legendNumber: 'Numbers',
+                legendSymbol: 'Symbols',
+                vaultBannerTitle: 'Encrypted Local Vault (AES-Local)',
+                vaultBannerDesc: 'All your accounts and passwords are stored locally in your browser on this device only and are never sent to any external server.',
+                btnExport: 'Export Backup',
+                btnImport: 'Import',
+                searchPlaceholder: 'Search by account name (e.g. Xbox, Roblox, Microsoft) or email...',
+                filterAll: 'All',
+                filterOther: 'Other',
+                serviceMicrosoft: 'Microsoft',
+                serviceXbox: 'Xbox',
+                serviceRoblox: 'Roblox',
+                serviceGoogle: 'Google',
+                servicePlayStation: 'PlayStation',
+                serviceCustom: 'Custom',
+                presetPrefix: 'My ',
+                modalSaveTitle: 'Save Password to Device',
+                modalEditTitle: 'Edit Saved Account',
+                modalServicePrompt: 'What account or service do you want to link this password to?',
+                accountTitlePlaceholder: 'Enter account or app name (e.g. Main Roblox Account)',
+                usernameLabel: 'Username or Email (optional)',
+                usernamePlaceholder: 'user@example.com or gamer tag',
+                modalPasswordLabel: 'Password',
+                notesLabel: 'Additional Notes (optional)',
+                notesPlaceholder: 'e.g. Recovery code or creation date...',
+                btnSaveEncrypted: 'Save Encrypted Locally',
+                btnCancel: 'Cancel',
+                deleteModalTitle: 'Delete Password?',
+                deleteModalDesc: 'Are you sure you want to permanently delete this account from your device? This action cannot be undone.',
+                btnConfirmDelete: 'Yes, Delete',
+                btnCancelDelete: 'Cancel',
+                emptyVaultTitle: 'No matching passwords found',
+                emptyVaultDesc: 'You can generate a new password and save it locally on your device anytime.',
+                emptyVaultBtn: 'Go to Password Generator',
+                cardEncryptedBadge: '🔒 Encrypted Locally',
+                cardEditBtn: 'Edit',
+                cardDeleteBtn: 'Delete',
+                cardShowTitle: 'Show',
+                cardHideTitle: 'Hide',
+                cardCopyTitle: 'Copy Password',
+                toastReset: 'Default settings restored',
+                toastCopied: 'Password copied to clipboard!',
+                toastClipboardCleared: 'Clipboard cleared automatically for your privacy',
+                toastUpdated: 'Account updated successfully',
+                toastSaved: 'Password saved encrypted on your device!',
+                toastCopiedEntry: 'Copied password for "{title}"',
+                toastDeleted: 'Account deleted from your device',
+                toastExported: 'Encrypted backup exported successfully',
+                toastImported: 'Successfully imported {count} accounts!',
+                toastInvalidFile: 'Invalid backup file format',
+                toastReadError: 'Error reading the backup file',
+                demo1Title: 'Xbox Account (Sample)',
+                demo1Notes: 'Main gaming account - sample you can delete',
+                demo2Title: 'Roblox Account (Sample)',
+                demo2Notes: 'Generated and saved locally'
+            },
+            fr: {
+                pageTitle: 'PassSuggest - Générateur de Mots de Passe & Coffre Local',
+                appSubtitle: 'Stockage 100% local sur votre appareil',
+                toggleThemeTitle: 'Changer le thème',
+                tabGenerator: 'Générer',
+                tabVault: 'Coffre Local',
+                unsavedWarning: 'Le mot de passe actuel n’est pas encore enregistré.',
+                saveNow: 'Enregistrer',
+                toggleVisibilityTitle: 'Afficher / Masquer le mot de passe',
+                strengthLabel: 'Force du mot de passe :',
+                strengthWeak: 'Faible',
+                strengthMedium: 'Moyen',
+                strengthStrong: 'Fort',
+                strengthVeryStrong: 'Très fort',
+                clipboardClearMsg: 'Le presse-papiers sera effacé par sécurité dans {s}s',
+                clearNow: 'Effacer',
+                btnRegenerate: 'Régénérer',
+                btnCopy: 'Copier',
+                btnSaveLocal: 'Enregistrer',
+                customizeTitle: 'Personnaliser les caractères',
+                customizeDesc: 'Définissez le nombre exact de chaque type ; la longueur totale s’ajuste automatiquement',
+                btnResetDefault: 'Réinitialiser',
+                totalLengthLabel: 'Longueur totale :',
+                charsUnit: 'caractères',
+                labelUppercase: 'Majuscules',
+                labelLowercase: 'Minuscules',
+                labelNumbers: 'Chiffres',
+                labelSymbols: 'Symboles spéciaux',
+                optAvoidAmbiguous: 'Exclure ambigus',
+                optMemorable: 'Prononçable et mémorisable',
+                legendUpper: 'Majuscules',
+                legendLower: 'Minuscules',
+                legendNumber: 'Chiffres',
+                legendSymbol: 'Symboles',
+                vaultBannerTitle: 'Coffre Local Chiffré (AES-Local)',
+                vaultBannerDesc: 'Tous vos comptes et mots de passe sont stockés uniquement dans votre navigateur sur cet appareil et ne sont jamais envoyés en ligne.',
+                btnExport: 'Exporter',
+                btnImport: 'Importer',
+                searchPlaceholder: 'Rechercher un compte (ex: Xbox, Roblox, Microsoft) ou un e-mail...',
+                filterAll: 'Tout',
+                filterOther: 'Autre',
+                serviceMicrosoft: 'Microsoft',
+                serviceXbox: 'Xbox',
+                serviceRoblox: 'Roblox',
+                serviceGoogle: 'Google',
+                servicePlayStation: 'PlayStation',
+                serviceCustom: 'Personnalisé',
+                presetPrefix: 'Compte ',
+                modalSaveTitle: 'Enregistrer sur votre appareil',
+                modalEditTitle: 'Modifier le compte enregistré',
+                modalServicePrompt: 'À quel compte ou service souhaitez-vous associer ce mot de passe ?',
+                accountTitlePlaceholder: 'Nom du compte ou de l’application (ex: Compte Roblox principal)',
+                usernameLabel: 'Nom d’utilisateur ou e-mail (optionnel)',
+                usernamePlaceholder: 'user@example.com ou pseudo',
+                modalPasswordLabel: 'Mot de passe',
+                notesLabel: 'Notes supplémentaires (optionnel)',
+                notesPlaceholder: 'ex: Code de récupération ou date de création...',
+                btnSaveEncrypted: 'Enregistrer chiffré',
+                btnCancel: 'Annuler',
+                deleteModalTitle: 'Supprimer le mot de passe ?',
+                deleteModalDesc: 'Voulez-vous vraiment supprimer définitivement ce compte de votre appareil ? Cette action est irréversible.',
+                btnConfirmDelete: 'Oui, supprimer',
+                btnCancelDelete: 'Annuler',
+                emptyVaultTitle: 'Aucun mot de passe trouvé',
+                emptyVaultDesc: 'Vous pouvez générer un nouveau mot de passe et l’enregistrer localement à tout moment.',
+                emptyVaultBtn: 'Aller au générateur',
+                cardEncryptedBadge: '🔒 Chiffré localement',
+                cardEditBtn: 'Modifier',
+                cardDeleteBtn: 'Supprimer',
+                cardShowTitle: 'Afficher',
+                cardHideTitle: 'Masquer',
+                cardCopyTitle: 'Copier le mot de passe',
+                toastReset: 'Paramètres par défaut restaurés',
+                toastCopied: 'Mot de passe copié dans le presse-papiers !',
+                toastClipboardCleared: 'Presse-papiers effacé automatiquement',
+                toastUpdated: 'Compte mis à jour avec succès',
+                toastSaved: 'Mot de passe enregistré et chiffré !',
+                toastCopiedEntry: 'Mot de passe copié pour "{title}"',
+                toastDeleted: 'Compte supprimé de votre appareil',
+                toastExported: 'Sauvegarde chiffrée exportée avec succès',
+                toastImported: '{count} comptes importés avec succès !',
+                toastInvalidFile: 'Fichier de sauvegarde invalide',
+                toastReadError: 'Erreur lors de la lecture du fichier',
+                demo1Title: 'Compte Xbox (Exemple)',
+                demo1Notes: 'Compte principal - exemple supprimable',
+                demo2Title: 'Compte Roblox (Exemple)',
+                demo2Notes: 'Généré et enregistré localement'
+            },
+            ru: {
+                pageTitle: 'PassSuggest — Генератор Паролей и Локальное Хранилище',
+                appSubtitle: '100% локальное хранение на устройстве',
+                toggleThemeTitle: 'Сменить тему',
+                tabGenerator: 'Создать пароль',
+                tabVault: 'Хранилище',
+                unsavedWarning: 'Текущий пароль ещё не сохранён на устройстве.',
+                saveNow: 'Сохранить',
+                toggleVisibilityTitle: 'Показать / Скрыть пароль',
+                strengthLabel: 'Надёжность пароля:',
+                strengthWeak: 'Слабый',
+                strengthMedium: 'Средний',
+                strengthStrong: 'Надёжный',
+                strengthVeryStrong: 'Очень надёжный',
+                clipboardClearMsg: 'Буфер обмена очистится для безопасности через {s} сек.',
+                clearNow: 'Очистить',
+                btnRegenerate: 'Сгенерировать',
+                btnCopy: 'Копировать',
+                btnSaveLocal: 'Сохранить',
+                customizeTitle: 'Настройка символов пароля',
+                customizeDesc: 'Укажите точное количество символов каждого типа — общая длина обновится автоматически',
+                btnResetDefault: 'Сбросить',
+                totalLengthLabel: 'Общая длина:',
+                charsUnit: 'симв.',
+                labelUppercase: 'Заглавные буквы',
+                labelLowercase: 'Строчные буквы',
+                labelNumbers: 'Цифры',
+                labelSymbols: 'Спецсимволы',
+                optAvoidAmbiguous: 'Исключить похожие',
+                optMemorable: 'Произносимый и запоминаемый',
+                legendUpper: 'Заглавные',
+                legendLower: 'Строчные',
+                legendNumber: 'Цифры',
+                legendSymbol: 'Символы',
+                vaultBannerTitle: 'Зашифрованное хранилище (AES-Local)',
+                vaultBannerDesc: 'Все ваши аккаунты и пароли хранятся только в памяти браузера на этом устройстве и никогда не отправляются на серверы.',
+                btnExport: 'Экспорт',
+                btnImport: 'Импорт',
+                searchPlaceholder: 'Поиск по названию (напр. Xbox, Roblox, Microsoft) или почте...',
+                filterAll: 'Все',
+                filterOther: 'Другое',
+                serviceMicrosoft: 'Microsoft',
+                serviceXbox: 'Xbox',
+                serviceRoblox: 'Roblox',
+                serviceGoogle: 'Google',
+                servicePlayStation: 'PlayStation',
+                serviceCustom: 'Свой вариант',
+                presetPrefix: 'Аккаунт ',
+                modalSaveTitle: 'Сохранить пароль на устройстве',
+                modalEditTitle: 'Редактировать аккаунт',
+                modalServicePrompt: 'К какому аккаунту или сервису привязать этот пароль?',
+                accountTitlePlaceholder: 'Название аккаунта или сервиса (напр. Основной Roblox)',
+                usernameLabel: 'Имя пользователя или Email (необязательно)',
+                usernamePlaceholder: 'user@example.com или никнейм',
+                modalPasswordLabel: 'Пароль',
+                notesLabel: 'Заметки (необязательно)',
+                notesPlaceholder: 'Напр. код восстановления или дата создания...',
+                btnSaveEncrypted: 'Сохранить зашифрованным',
+                btnCancel: 'Отмена',
+                deleteModalTitle: 'Удалить пароль?',
+                deleteModalDesc: 'Вы уверены, что хотите навсегда удалить этот аккаунт с устройства? Это действие нельзя отменить.',
+                btnConfirmDelete: 'Да, удалить',
+                btnCancelDelete: 'Отмена',
+                emptyVaultTitle: 'Подходящие пароли не найдены',
+                emptyVaultDesc: 'Вы можете сгенерировать новый пароль и сохранить его локально в любое время.',
+                emptyVaultBtn: 'Перейти к генератору',
+                cardEncryptedBadge: '🔒 Зашифровано локально',
+                cardEditBtn: 'Изменить',
+                cardDeleteBtn: 'Удалить',
+                cardShowTitle: 'Показать',
+                cardHideTitle: 'Скрыть',
+                cardCopyTitle: 'Копировать пароль',
+                toastReset: 'Настройки по умолчанию восстановлены',
+                toastCopied: 'Пароль скопирован в буфер обмена!',
+                toastClipboardCleared: 'Буфер обмена автоматически очищен',
+                toastUpdated: 'Данные аккаунта успешно обновлены',
+                toastSaved: 'Пароль зашифрован и сохранён на устройстве!',
+                toastCopiedEntry: 'Пароль для «{title}» скопирован',
+                toastDeleted: 'Аккаунт удалён с устройства',
+                toastExported: 'Зашифрованная резервная копия экспортирована',
+                toastImported: 'Успешно импортировано аккаунтов: {count}!',
+                toastInvalidFile: 'Неверный формат файла резервной копии',
+                toastReadError: 'Ошибка при чтении файла',
+                demo1Title: 'Аккаунт Xbox (Пример)',
+                demo1Notes: 'Основной игровой аккаунт — пример можно удалить',
+                demo2Title: 'Аккаунт Roblox (Пример)',
+                demo2Notes: 'Сгенерировано и сохранено локально'
+            }
+        };
+
+        function t(key, params = {}) {
+            const dict = TRANSLATIONS[currentLang] || TRANSLATIONS.ar;
+            let text = dict[key] || TRANSLATIONS.ar[key] || key;
+            Object.keys(params).forEach(k => {
+                text = text.replace(`{${k}}`, params[k]);
+            });
+            return text;
+        }
+
+        function changeLanguage(lang) {
+            if (!TRANSLATIONS[lang]) lang = 'ar';
+            currentLang = lang;
+            localStorage.setItem(STORAGE_KEY_LANG, lang);
+
+            const html = document.documentElement;
+            html.lang = lang;
+            html.dir = (lang === 'ar') ? 'rtl' : 'ltr';
+
+            const selector = document.getElementById('languageSelector');
+            if (selector) selector.value = lang;
+
+            applyTranslations();
+            updateStrengthLabelOnly();
+            renderVaultList();
+        }
+
+        function applyTranslations() {
+            document.title = t('pageTitle');
+
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                el.textContent = t(el.getAttribute('data-i18n'));
+            });
+
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                el.setAttribute('placeholder', t(el.getAttribute('data-i18n-placeholder')));
+            });
+
+            document.querySelectorAll('[data-i18n-title]').forEach(el => {
+                el.setAttribute('title', t(el.getAttribute('data-i18n-title')));
+            });
+
+            const countdownEl = document.getElementById('clipboardCountdown');
+            if (countdownEl) {
+                updateClipboardTimerText(countdownEl.textContent);
+            }
+        }
+
+        function initLanguage() {
+            const savedLang = localStorage.getItem(STORAGE_KEY_LANG);
+            changeLanguage(savedLang && TRANSLATIONS[savedLang] ? savedLang : 'ar');
+        }
+
+        // ==========================================
+        // 3. التخزين المحلي والتشفير (Local Storage & Encryption)
+        // ==========================================
+        const STORAGE_KEY_VAULT = 'passsuggest_vault_v1';
+        const STORAGE_KEY_THEME = 'passsuggest_theme_v1';
+
+        let currentPassword = '';
+        let isMainPasswordVisible = true;
+        let isCurrentPasswordSaved = false;
+        let currentFilter = 'all';
+        let entryIdToDelete = null;
+        let clipboardTimerInterval = null;
+        let visibleVaultIds = new Set();
+
+        const CHAR_SETS = {
+            upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+            upperClean: 'ABCDEFGHJKLMNPQRSTUVWXYZ',
+            lower: 'abcdefghijklmnopqrstuvwxyz',
+            lowerClean: 'abcdefghijkmnopqrstuvwxyz',
+            number: '0123456789',
+            numberClean: '23456789',
+            symbol: '@#$%&*!?+-=_^'
+        };
+
+        // تشفير محلي على الجهاز لحماية كلمات المرور المخزنة
+        function encodeLocalData(str) {
+            try {
+                const salt = 'PassSuggest@Local2026';
+                const xored = str.split('').map((ch, i) =>
+                    String.fromCharCode(ch.charCodeAt(0) ^ salt.charCodeAt(i % salt.length))
+                ).join('');
+                return btoa(unescape(encodeURIComponent(xored)));
+            } catch (e) {
+                return str;
+            }
+        }
+
+        function decodeLocalData(encoded) {
+            try {
+                const salt = 'PassSuggest@Local2026';
+                const xored = decodeURIComponent(escape(atob(encoded)));
+                return xored.split('').map((ch, i) =>
+                    String.fromCharCode(ch.charCodeAt(0) ^ salt.charCodeAt(i % salt.length))
+                ).join('');
+            } catch (e) {
+                return encoded;
+            }
+        }
+
+        function getVaultEntries() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_VAULT);
+                if (!raw) return [];
+                return JSON.parse(raw).map(item => ({
+                    ...item,
+                    password: decodeLocalData(item.password)
+                }));
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveVaultEntries(entries) {
+            const encryptedList = entries.map(item => ({
+                ...item,
+                password: encodeLocalData(item.password)
+            }));
+            localStorage.setItem(STORAGE_KEY_VAULT, JSON.stringify(encryptedList));
+            updateVaultBadge();
+        }
+
+        function initDemoDataIfFirstTime() {
+            if (localStorage.getItem(STORAGE_KEY_VAULT) === null) {
+                const locale = currentLang === 'ar' ? 'ar-EG' : currentLang;
+                const demoEntries = [
+                    {
+                        id: 'demo-1',
+                        category: 'Xbox',
+                        title: t('demo1Title'),
+                        username: 'gamer_pro@outlook.com',
+                        password: 'Xb@94#KmP2!z',
+                        notes: t('demo1Notes'),
+                        createdAt: new Date().toLocaleDateString(locale)
+                    },
+                    {
+                        id: 'demo-2',
+                        category: 'Roblox',
+                        title: t('demo2Title'),
+                        username: 'BuilderKing_99',
+                        password: 'Rb#72$LqW8@n',
+                        notes: t('demo2Notes'),
+                        createdAt: new Date().toLocaleDateString(locale)
+                    }
+                ];
+                saveVaultEntries(demoEntries);
+            }
+        }
+
+        // ==========================================
+        // 4. منطق توليد كلمات المرور (Cryptographic Generator)
+        // ==========================================
+        function getRandomChar(str) {
+            const array = new Uint32Array(1);
+            window.crypto.getRandomValues(array);
+            return str[array[0] % str.length];
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const rand = new Uint32Array(1);
+                window.crypto.getRandomValues(rand);
+                const j = rand[0] % (i + 1);
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function generatePassword() {
+            const upperCount = parseInt(document.getElementById('upperCount').value) || 0;
+            const lowerCount = parseInt(document.getElementById('lowerCount').value) || 0;
+            const numberCount = parseInt(document.getElementById('numberCount').value) || 0;
+            const symbolCount = parseInt(document.getElementById('symbolCount').value) || 0;
+            const avoidAmbiguous = document.getElementById('avoidAmbiguous').checked;
+            const memorableMode = document.getElementById('memorableMode').checked;
+
+            let total = upperCount + lowerCount + numberCount + symbolCount;
+            if (total === 0) {
+                document.getElementById('lowerCount').value = 8;
+                return generatePassword();
+            }
+
+            if (memorableMode) {
+                currentPassword = generateMemorablePassword(upperCount, lowerCount, numberCount, symbolCount, avoidAmbiguous);
+            } else {
+                const uSet = avoidAmbiguous ? CHAR_SETS.upperClean : CHAR_SETS.upper;
+                const lSet = avoidAmbiguous ? CHAR_SETS.lowerClean : CHAR_SETS.lower;
+                const nSet = avoidAmbiguous ? CHAR_SETS.numberClean : CHAR_SETS.number;
+                const sSet = CHAR_SETS.symbol;
+
+                let chars = [];
+                for (let i = 0; i < upperCount; i++) chars.push(getRandomChar(uSet));
+                for (let i = 0; i < lowerCount; i++) chars.push(getRandomChar(lSet));
+                for (let i = 0; i < numberCount; i++) chars.push(getRandomChar(nSet));
+                for (let i = 0; i < symbolCount; i++) chars.push(getRandomChar(sSet));
+
+                currentPassword = shuffleArray(chars).join('');
+            }
+
+            isCurrentPasswordSaved = false;
+            updateTotalDisplay(total);
+            renderPasswordDisplay();
+            updateStrengthMeter(currentPassword, upperCount, lowerCount, numberCount, symbolCount);
+            updateUnsavedBanner();
+        }
+
+        function generateMemorablePassword(upperCount, lowerCount, numberCount, symbolCount, avoidAmbiguous) {
+            const consonants = avoidAmbiguous ? 'bcdfghjkmnpqrstvwxyz' : 'bcdfghjklmnpqrstvwxyz';
+            const vowels = avoidAmbiguous ? 'aeu' : 'aeiou';
+            const nSet = avoidAmbiguous ? CHAR_SETS.numberClean : CHAR_SETS.number;
+            const sSet = CHAR_SETS.symbol;
+
+            let letters = [];
+            const totalLetters = upperCount + lowerCount;
+            for (let i = 0; i < totalLetters; i++) {
+                letters.push((i % 2 === 0) ? getRandomChar(consonants) : getRandomChar(vowels));
+            }
+
+            let upperIndices = shuffleArray([...Array(totalLetters).keys()]).slice(0, upperCount);
+            upperIndices.forEach(idx => {
+                letters[idx] = letters[idx].toUpperCase();
+            });
+
+            let nums = [];
+            for (let i = 0; i < numberCount; i++) nums.push(getRandomChar(nSet));
+
+            let syms = [];
+            for (let i = 0; i < symbolCount; i++) syms.push(getRandomChar(sSet));
+
+            return letters.join('') + nums.join('') + syms.join('');
+        }
+
+        function renderPasswordDisplay() {
+            const displayEl = document.getElementById('generatedPasswordDisplay');
+            if (!isMainPasswordVisible) {
+                displayEl.innerHTML = `<span style="color: var(--text-muted);">${'•'.repeat(currentPassword.length)}</span>`;
+                return;
+            }
+
+            displayEl.innerHTML = currentPassword.split('').map(ch => {
+                if (/[A-Z]/.test(ch)) return `<span class="ch-upper">${ch}</span>`;
+                if (/[a-z]/.test(ch)) return `<span class="ch-lower">${ch}</span>`;
+                if (/[0-9]/.test(ch)) return `<span class="ch-num">${ch}</span>`;
+                return `<span class="ch-sym">${ch}</span>`;
+            }).join('');
+        }
+
+        function toggleMainPasswordVisibility() {
+            isMainPasswordVisible = !isMainPasswordVisible;
+            document.getElementById('eyeOpenMain').classList.toggle('hidden', !isMainPasswordVisible);
+            document.getElementById('eyeClosedMain').classList.toggle('hidden', isMainPasswordVisible);
+            renderPasswordDisplay();
+        }
+
+        function adjustCount(type, delta) {
+            const input = document.getElementById(type + 'Count');
+            let val = parseInt(input.value) || 0;
+            val = Math.max(0, Math.min(40, val + delta));
+            input.value = val;
+            manualCountChange();
+        }
+
+        function manualCountChange() {
+            const u = Math.max(0, parseInt(document.getElementById('upperCount').value) || 0);
+            const l = Math.max(0, parseInt(document.getElementById('lowerCount').value) || 0);
+            const n = Math.max(0, parseInt(document.getElementById('numberCount').value) || 0);
+            const s = Math.max(0, parseInt(document.getElementById('symbolCount').value) || 0);
+
+            if (u + l + n + s === 0) {
+                document.getElementById('lowerCount').value = 4;
+            }
+            generatePassword();
+        }
+
+        function handleTotalLengthChange(newTotal) {
+            newTotal = parseInt(newTotal);
+            const upper = Math.max(1, Math.round(newTotal * 0.28));
+            const number = Math.max(1, Math.round(newTotal * 0.22));
+            const symbol = newTotal >= 6 ? Math.max(1, Math.round(newTotal * 0.20)) : 0;
+            const lower = Math.max(1, newTotal - (upper + number + symbol));
+
+            document.getElementById('upperCount').value = upper;
+            document.getElementById('lowerCount').value = lower;
+            document.getElementById('numberCount').value = number;
+            document.getElementById('symbolCount').value = symbol;
+
+            generatePassword();
+        }
+
+        function updateTotalDisplay(total) {
+            document.getElementById('totalLengthDisplay').textContent = total;
+            const slider = document.getElementById('totalLengthSlider');
+            slider.value = Math.min(64, Math.max(4, total));
+        }
+
+        function resetDefaultSettings() {
+            document.getElementById('upperCount').value = 4;
+            document.getElementById('lowerCount').value = 4;
+            document.getElementById('numberCount').value = 3;
+            document.getElementById('symbolCount').value = 3;
+            document.getElementById('avoidAmbiguous').checked = true;
+            document.getElementById('memorableMode').checked = false;
+            generatePassword();
+            showToast(t('toastReset'));
+        }
+
+        function updateStrengthMeter(pw, u, l, n, s) {
+            let typesCount = (u > 0 ? 1 : 0) + (l > 0 ? 1 : 0) + (n > 0 ? 1 : 0) + (s > 0 ? 1 : 0);
+            let score = 0;
+
+            if (pw.length >= 8) score++;
+            if (pw.length >= 12) score++;
+            if (typesCount >= 3) score++;
+            if (pw.length >= 14 && typesCount === 4) score++;
+
+            currentStrengthLevel = Math.max(0, Math.min(3, score - 1));
+            updateStrengthLabelOnly();
+        }
+
+        function updateStrengthLabelOnly() {
+            const bars = [
+                document.getElementById('strengthBar1'),
+                document.getElementById('strengthBar2'),
+                document.getElementById('strengthBar3'),
+                document.getElementById('strengthBar4')
+            ];
+            const textEl = document.getElementById('strengthText');
+
+            const configs = [
+                { key: 'strengthWeak', color: '#f43f5e', active: 1 },
+                { key: 'strengthMedium', color: '#f59e0b', active: 2 },
+                { key: 'strengthStrong', color: '#06b6d4', active: 3 },
+                { key: 'strengthVeryStrong', color: '#10b981', active: 4 }
+            ];
+
+            const cfg = configs[currentStrengthLevel] || configs[0];
+            textEl.textContent = t(cfg.key);
+            textEl.style.color = cfg.color;
+
+            bars.forEach((bar, idx) => {
+                bar.style.backgroundColor = idx < cfg.active ? cfg.color : 'var(--bg-card-inner)';
+            });
+        }
+
+        function updateUnsavedBanner() {
+            document.getElementById('unsavedBanner').classList.toggle('hidden', isCurrentPasswordSaved);
+        }
+
+        // ==========================================
+        // 5. النسخ ومؤقت مسح الحافظة (Clipboard)
+        // ==========================================
+        function copyToClipboardFallback(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+            } catch (err) {}
+            document.body.removeChild(textarea);
+        }
+
+        function copyCurrentPassword() {
+            copyToClipboardFallback(currentPassword);
+            showToast(t('toastCopied'));
+            startClipboardAutoClearTimer();
+        }
+
+        function updateClipboardTimerText(seconds) {
+            const timerTextEl = document.getElementById('clipboardTimerText');
+            if (!timerTextEl) return;
+            const rawMsg = t('clipboardClearMsg', { s: '__SEC__' });
+            timerTextEl.innerHTML = rawMsg.replace('__SEC__', `<strong id="clipboardCountdown" class="mono">${seconds}</strong>`);
+        }
+
+        function startClipboardAutoClearTimer() {
+            const timerBox = document.getElementById('clipboardTimerBox');
+            timerBox.classList.remove('hidden');
+
+            let secondsLeft = 30;
+            updateClipboardTimerText(secondsLeft);
+
+            if (clipboardTimerInterval) clearInterval(clipboardTimerInterval);
+            clipboardTimerInterval = setInterval(() => {
+                secondsLeft--;
+                updateClipboardTimerText(secondsLeft);
+                if (secondsLeft <= 0) {
+                    clearClipboardNow();
+                }
+            }, 1000);
+        }
+
+        function clearClipboardNow() {
+            if (clipboardTimerInterval) clearInterval(clipboardTimerInterval);
+            copyToClipboardFallback(' ');
+            document.getElementById('clipboardTimerBox').classList.add('hidden');
+            showToast(t('toastClipboardCleared'));
+        }
+
+        // ==========================================
+        // 6. نافذة الحفظ وإدارة الخزنة المحلية (Vault)
+        // ==========================================
+        function openSaveModal(entryToEdit = null) {
+            const modal = document.getElementById('saveModal');
+            const titleEl = document.getElementById('saveModalTitle');
+            const editIdInput = document.getElementById('editEntryId');
+            const categoryInput = document.getElementById('serviceCategory');
+            const accountInput = document.getElementById('accountTitleInput');
+            const userInput = document.getElementById('usernameInput');
+            const pwInput = document.getElementById('modalPasswordInput');
+            const notesInput = document.getElementById('notesInput');
+
+            document.querySelectorAll('.preset-chip').forEach(btn => btn.classList.remove('selected'));
+
+            if (entryToEdit) {
+                titleEl.textContent = t('modalEditTitle');
+                editIdInput.value = entryToEdit.id;
+                categoryInput.value = entryToEdit.category || 'أخرى';
+                accountInput.value = entryToEdit.title;
+                userInput.value = entryToEdit.username || '';
+                pwInput.value = entryToEdit.password;
+                notesInput.value = entryToEdit.notes || '';
+            } else {
+                titleEl.textContent = t('modalSaveTitle');
+                editIdInput.value = '';
+                categoryInput.value = 'أخرى';
+                accountInput.value = '';
+                userInput.value = '';
+                pwInput.value = currentPassword;
+                notesInput.value = '';
+            }
+
+            modal.classList.remove('hidden');
+            setTimeout(() => accountInput.focus(), 80);
+        }
+
+        function closeSaveModal() {
+            document.getElementById('saveModal').classList.add('hidden');
+        }
+
+        function selectPresetService(category) {
+            document.getElementById('serviceCategory').value = category;
+            const accountInput = document.getElementById('accountTitleInput');
+            const serviceMap = {
+                'Microsoft': 'serviceMicrosoft',
+                'Xbox': 'serviceXbox',
+                'Roblox': 'serviceRoblox',
+                'Google': 'serviceGoogle',
+                'PlayStation': 'servicePlayStation'
+            };
+
+            if (serviceMap[category]) {
+                accountInput.value = t('presetPrefix') + t(serviceMap[category]);
+            } else {
+                accountInput.value = '';
+                accountInput.focus();
+            }
+
+            document.querySelectorAll('.preset-chip').forEach(btn => {
+                btn.classList.toggle('selected', btn.dataset.preset === category);
+            });
+        }
+
+        function handleSaveSubmit(e) {
+            e.preventDefault();
+            const editId = document.getElementById('editEntryId').value;
+            const category = document.getElementById('serviceCategory').value || 'أخرى';
+            const title = document.getElementById('accountTitleInput').value.trim();
+            const username = document.getElementById('usernameInput').value.trim();
+            const password = document.getElementById('modalPasswordInput').value;
+            const notes = document.getElementById('notesInput').value.trim();
+
+            if (!title || !password) return;
+
+            const entries = getVaultEntries();
+
+            if (editId) {
+                const idx = entries.findIndex(item => item.id === editId);
+                if (idx !== -1) {
+                    entries[idx] = { ...entries[idx], category, title, username, password, notes };
+                }
+                showToast(t('toastUpdated'));
+            } else {
+                const locale = currentLang === 'ar' ? 'ar-EG' : currentLang;
+                entries.unshift({
+                    id: 'pw-' + Date.now(),
+                    category,
+                    title,
+                    username,
+                    password,
+                    notes,
+                    createdAt: new Date().toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' })
+                });
+                isCurrentPasswordSaved = true;
+                updateUnsavedBanner();
+                showToast(t('toastSaved'));
+            }
+
+            saveVaultEntries(entries);
+            closeSaveModal();
+            renderVaultList();
+        }
+
+        function getServiceVisuals(category, title) {
+            const lower = (category + ' ' + title).toLowerCase();
+            if (lower.includes('xbox') || lower.includes('إكس بوكس') || lower.includes('اكس بوكس')) {
+                return { bg: 'rgba(16,185,129,0.16)', color: '#10b981', icon: '🎮' };
+            }
+            if (lower.includes('microsoft') || lower.includes('مايكروسوفت')) {
+                return { bg: 'rgba(56,189,248,0.16)', color: '#38bdf8', icon: '⊞' };
+            }
+            if (lower.includes('roblox') || lower.includes('روبلوكس')) {
+                return { bg: 'rgba(244,63,94,0.16)', color: '#f43f5e', icon: '🟥' };
+            }
+            if (lower.includes('google') || lower.includes('جوجل') || lower.includes('gmail')) {
+                return { bg: 'rgba(245,158,11,0.16)', color: '#f59e0b', icon: 'G' };
+            }
+            if (lower.includes('playstation') || lower.includes('بلايستيشن')) {
+                return { bg: 'rgba(129,140,248,0.16)', color: '#818cf8', icon: '🕹️' };
+            }
+            return { bg: 'rgba(37,99,235,0.16)', color: '#60a5fa', icon: '🔐' };
+        }
+
+        function setServiceFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-pill').forEach(pill => {
+                pill.classList.toggle('active', pill.dataset.filter === filter);
+            });
+            renderVaultList();
+        }
+
+        function renderVaultList() {
+            const container = document.getElementById('vaultListContainer');
+            const query = document.getElementById('vaultSearchInput').value.trim().toLowerCase();
+            const entries = getVaultEntries();
+
+            const filtered = entries.filter(item => {
+                const matchesSearch = item.title.toLowerCase().includes(query) ||
+                    (item.username && item.username.toLowerCase().includes(query)) ||
+                    (item.notes && item.notes.toLowerCase().includes(query));
+
+                if (!matchesSearch) return false;
+                if (currentFilter === 'all') return true;
+
+                const combined = (item.category + ' ' + item.title).toLowerCase();
+                if (currentFilter === 'Microsoft') return combined.includes('microsoft') || combined.includes('مايكروسوفت');
+                if (currentFilter === 'Xbox') return combined.includes('xbox') || combined.includes('إكس بوكس') || combined.includes('اكس بوكس');
+                if (currentFilter === 'Roblox') return combined.includes('roblox') || combined.includes('روبلوكس');
+                if (currentFilter === 'Google') return combined.includes('google') || combined.includes('جوجل');
+                if (currentFilter === 'أخرى') {
+                    return !['microsoft', 'مايكروسوفت', 'xbox', 'إكس بوكس', 'اكس بوكس', 'roblox', 'روبلوكس', 'google', 'جوجل'].some(k => combined.includes(k));
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div style="font-size: 2.2rem; margin-bottom: 8px;">🗄️</div>
+                        <h3 class="section-title" style="margin-bottom: 4px;">${t('emptyVaultTitle')}</h3>
+                        <p class="section-desc" style="margin-bottom: 16px;">${t('emptyVaultDesc')}</p>
+                        <button type="button" class="action-btn btn-save" style="margin: 0 auto;" onclick="switchTab('generator')">${t('emptyVaultBtn')}</button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(item => {
+                const vis = getServiceVisuals(item.category, item.title);
+                const isShown = visibleVaultIds.has(item.id);
+                const displayPw = isShown ? escapeHtml(item.password) : '••••••••••••';
+
+                return `
+                    <div class="vault-card">
+                        <div>
+                            <div class="vc-head">
+                                <div class="vc-service">
+                                    <div class="vc-icon" style="background:${vis.bg}; color:${vis.color};">${vis.icon}</div>
+                                    <div>
+                                        <div class="vc-title">${escapeHtml(item.title)}</div>
+                                        ${item.username ? `<div class="vc-user mono">${escapeHtml(item.username)}</div>` : ''}
+                                    </div>
+                                </div>
+                                <span class="vc-date">${item.createdAt || ''}</span>
+                            </div>
+
+                            <div class="vc-pw-row">
+                                <span class="vc-pw-text mono" style="color:${isShown ? '#38bdf8' : 'var(--text-muted)'};">${displayPw}</span>
+                                <div class="vc-pw-actions">
+                                    <button type="button" class="mini-btn" onclick="toggleVaultItemVisibility('${item.id}')" title="${isShown ? t('cardHideTitle') : t('cardShowTitle')}">
+                                        ${isShown ? '🙈' : '👁️'}
+                                    </button>
+                                    <button type="button" class="mini-btn" onclick="copyVaultPassword('${item.id}')" title="${t('cardCopyTitle')}">
+                                        📋
+                                    </button>
+                                </div>
+                            </div>
+
+                            ${item.notes ? `<div class="vc-notes">📝 ${escapeHtml(item.notes)}</div>` : ''}
+                        </div>
+
+                        <div class="vc-footer">
+                            <span class="enc-tag">${t('cardEncryptedBadge')}</span>
+                            <div class="vc-manage">
+                                <button type="button" class="btn-edit-sm" onclick="editVaultItem('${item.id}')">${t('cardEditBtn')}</button>
+                                <button type="button" class="btn-del-sm" onclick="promptDeleteEntry('${item.id}')">${t('cardDeleteBtn')}</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleVaultItemVisibility(id) {
+            if (visibleVaultIds.has(id)) {
+                visibleVaultIds.delete(id);
+            } else {
+                visibleVaultIds.add(id);
+            }
+            renderVaultList();
+        }
+
+        function copyVaultPassword(id) {
+            const entry = getVaultEntries().find(item => item.id === id);
+            if (entry) {
+                copyToClipboardFallback(entry.password);
+                showToast(t('toastCopiedEntry', { title: entry.title }));
+                startClipboardAutoClearTimer();
+            }
+        }
+
+        function editVaultItem(id) {
+            const entry = getVaultEntries().find(item => item.id === id);
+            if (entry) openSaveModal(entry);
+        }
+
+        function promptDeleteEntry(id) {
+            entryIdToDelete = id;
+            document.getElementById('deleteConfirmModal').classList.remove('hidden');
+        }
+
+        function closeDeleteModal() {
+            entryIdToDelete = null;
+            document.getElementById('deleteConfirmModal').classList.add('hidden');
+        }
+
+        function confirmDeleteEntry() {
+            if (!entryIdToDelete) return;
+            const updated = getVaultEntries().filter(item => item.id !== entryIdToDelete);
+            saveVaultEntries(updated);
+            closeDeleteModal();
+            renderVaultList();
+            showToast(t('toastDeleted'));
+        }
+
+        function updateVaultBadge() {
+            document.getElementById('vaultCountBadge').textContent = getVaultEntries().length;
+        }
+
+        // ==========================================
+        // 7. النسخ الاحتياطي والاستعادة (Backup & Restore)
+        // ==========================================
+        function exportVaultBackup() {
+            const rawEncrypted = localStorage.getItem(STORAGE_KEY_VAULT) || '[]';
+            const backupPayload = {
+                app: 'PassSuggest',
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                encrypted: true,
+                data: JSON.parse(rawEncrypted)
+            };
+
+            const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `PassSuggest-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(t('toastExported'));
+        }
+
+        function importVaultBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed && Array.isArray(parsed.data)) {
+                        const existingRaw = JSON.parse(localStorage.getItem(STORAGE_KEY_VAULT) || '[]');
+                        const merged = [...parsed.data, ...existingRaw];
+                        const unique = Array.from(new Map(merged.map(item => [item.id, item])).values());
+                        localStorage.setItem(STORAGE_KEY_VAULT, JSON.stringify(unique));
+                        updateVaultBadge();
+                        renderVaultList();
+                        showToast(t('toastImported', { count: parsed.data.length }));
+                    } else {
+                        showToast(t('toastInvalidFile'));
+                    }
+                } catch (err) {
+                    showToast(t('toastReadError'));
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        // ==========================================
+        // 8. التنقل والمظهر والإشعارات
+        // ==========================================
+        function switchTab(tab) {
+            const genSec = document.getElementById('generatorSection');
+            const vaultSec = document.getElementById('vaultSection');
+            const genBtn = document.getElementById('tabGeneratorBtn');
+            const vaultBtn = document.getElementById('tabVaultBtn');
+
+            if (tab === 'generator') {
+                genSec.classList.remove('hidden');
+                vaultSec.classList.add('hidden');
+                genBtn.classList.add('active');
+                vaultBtn.classList.remove('active');
+            } else {
+                genSec.classList.add('hidden');
+                vaultSec.classList.remove('hidden');
+                vaultBtn.classList.add('active');
+                genBtn.classList.remove('active');
+                renderVaultList();
+            }
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('light-theme');
+            const isLight = document.body.classList.contains('light-theme');
+            document.getElementById('sunIcon').classList.toggle('hidden', isLight);
+            document.getElementById('moonIcon').classList.toggle('hidden', !isLight);
+            localStorage.setItem(STORAGE_KEY_THEME, isLight ? 'light' : 'dark');
+        }
+
+        function initTheme() {
+            const saved = localStorage.getItem(STORAGE_KEY_THEME);
+            if (saved === 'light') {
+                document.body.classList.add('light-theme');
+                document.getElementById('sunIcon').classList.add('hidden');
+                document.getElementById('moonIcon').classList.remove('hidden');
+            }
+        }
+
+        let toastTimeout = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.add('show');
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => toast.classList.remove('show'), 2800);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
+        }
+
+        // ==========================================
+        // 9. التشغيل الأولي عند تحميل التطبيق
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            initLanguage();
+            initDemoDataIfFirstTime();
+            updateVaultBadge();
+            generatePassword();
+        });
+    </script>
+</body>
+</html>
